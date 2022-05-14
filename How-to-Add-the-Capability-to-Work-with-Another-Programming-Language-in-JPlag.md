@@ -85,8 +85,7 @@ class Token {
 }
 ```
 
-As may be noticable from the example `Token` types above, the token types need to account for the nested structure of the code themselves, because the `TokenList` data structure cannot save any kind of depth information that a tree could. Structural elements like the bodies of classes, methods and control flow statements must be represented as a `BEGIN` token and an `END` token. For "leaf" elements of which that you do not want to 
-
+As may be noticable from the example `Token` types above, the token types need to account for the nested structure of the code themselves, because the `TokenList` data structure cannot save any kind of depth information that a tree could. Structural elements like the bodies of classes, methods and control flow statements must be represented as a `BEGIN` token and an `END` token. For "leaf" elements of which you do not want to save the inner structure (e.g. nested expressions), a single token suffices.
 
 [^1]: Read syntactic as opposed to lexical units. As JPlag generally operates on a rather coarse-grained structural abstraction of the code, lexical tokens like operators or even variable names should be omitted from the `TokenList`.
 
