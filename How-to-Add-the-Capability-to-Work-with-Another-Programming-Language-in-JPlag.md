@@ -45,7 +45,7 @@ For all Java classes needed (for a supposed programming language 'MyLang'), we s
 
 ### 1. Language and Token ###
 
-The **Language interface** represents programming languages that JPlag can work with. When running JPlag, the chosen language can be set with the `-l` flag. It encorporates a set of properties specific to the language, such as the standard file extensions, and a set of configurations that modify the behavior of JPlag when processing submissions.
+The **Language interface** represents programming languages that JPlag can work with. It encorporates a set of properties specific to the language, such as the standard file extensions, and a set of configurations that modify the behavior of JPlag when processing submissions.
 
 ```mermaid
 classDiagram
@@ -83,6 +83,12 @@ class Token {
 -int type
 +type2string() String
 }
+class TokenList {
+    -List~Token~ tokens
+    +addToken(int) void
+}
+
+TokenList --> Token
 ```
 
 As may be noticable from the example `Token` types above, the token types need to account for the nested structure of the code themselves, because the `TokenList` data structure cannot save any kind of depth information that a tree could. Structural elements like the bodies of classes, methods and control flow statements must be represented as a `BEGIN` token and an `END` token. For "leaf" elements of which you do not want to save the inner structure (e.g. nested expressions), a single token suffices.
@@ -102,7 +108,7 @@ Both parsers produce a representation of the Abstract Syntax Tree (AST) of the s
 A [Java Compiler API](https://docs.oracle.com/en/java/javase/17/docs/api/java.compiler/module-summary.html) is included in the standard Java API.
 A JavaCompiler object can be obtained using `ToolProvider.getSystemJavaCompiler()`. 
 
-
+[...]
 
 #### A Parser Generator: ANTLR 4 ####
 
@@ -142,7 +148,7 @@ To generate all needed classes from the ANTLR `.g4` files, include the antlr4 go
         </plugins>
     </build>
 ```
-
+[...]
 
 ### Make Your Language Available To JPlag ###
 
@@ -158,3 +164,4 @@ public enum LanguageOption {
 }
 ```
 It will be added to the various help output of the CLI automatically.
+
