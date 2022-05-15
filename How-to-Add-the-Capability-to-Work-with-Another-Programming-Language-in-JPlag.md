@@ -58,7 +58,7 @@ class Language {
 }
 ```
 
-The abstract class **Token** represents a syntactic[^1] unit of code that appears in a submission, e.g. an assignment, a variable definition, or the beginning or end of a method. A `Token` object stores its position in the source code, and most crucially, its type (an integer). Depending on the `Language`, the specification of what counts as a Token varies greatly, therefore, you need to supply:
+The abstract class **Token** represents a syntactic[<sup>1)</sup>](#footnote-1) unit of code that appears in a submission, e.g. an assignment, a variable definition, or the beginning or end of a method. A `Token` object stores its position in the source code, and most crucially, its type (an integer). Depending on the `Language`, the specification of what counts as a Token varies greatly, therefore, you need to supply:
  - a custom map of types of `Token`s to their corresponding number (`class` = 2, `import` = 3, ...),
  - a concrete `Token` class.
 
@@ -93,7 +93,7 @@ TokenList --> Token
 
 As may be noticable from the example `Token` types above, the token types need to account for the nested structure of the code themselves, because the `TokenList` data structure cannot save any kind of depth information that a tree could. Structural elements like the bodies of classes, methods and control flow statements must be represented as a `BEGIN` token and an `END` token. For "leaf" elements of which you do not want to save the inner structure (e.g. nested expressions), a single token suffices.
 
-[^1]: Read syntactic as opposed to lexical units. As JPlag generally operates on a rather coarse-grained structural abstraction of the code, lexical tokens like operators or even variable names should be omitted from the `TokenList`.
+<sup><a name="footnote-1">1)</a></sup> Read _syntactic_ as opposed to _lexical_ units, which is what the term _token_ usually refers to. As JPlag generally operates on a rather coarse-grained structural abstraction of the code, most lexical tokens like operators or even variable names are not reflected in the `TokenList`, see [4. Abstraction Strategy](#4-abstraction-strategy).
 
 
 
@@ -124,13 +124,15 @@ flowchart BT
 
 The ANTLR Maven Plugin needs to be included into your frontend POM file as a dependency.
 
-´´´
+```
     <dependency>
         <groupId>org.antlr</groupId>
         <artifactId>antlr4-runtime</artifactId>
     </dependency>
 ```
-To generate all needed classes from the ANTLR `.g4` files, include the antlr4 goal in the build goal:
+
+To generate all needed classes from the ANTLR `.g4` files on build, include the antlr4 goal in the build goal:
+
 ```
     <build>
         <plugins>
@@ -150,6 +152,32 @@ To generate all needed classes from the ANTLR `.g4` files, include the antlr4 go
 ```
 [...]
 
+### 3. Parser Adapter ###
+Regardless of which sort of `Parser` is used, the resulting AST will use the Token class proprietary to the Parser API. For the analyses performed by JPlag, its very own `Token` interface must be used.
+
+### 4. Abstraction Strategy ###
+As mentioned before, not all types of syntactic element of a given programming language might be relevant for the analyses performed by JPlag. The level of granularity determines the precision and recall that your frontend will get out of submissions.
+As a guideline, some of the design decisions of existing frontends regarding Token selection are outlined below.
+
+#### Java Frontend Tokens ####
+
+The JPlag Java frontend takes into account tokens corresponding to
+ - nesting syntactic structures: class, method, if-else, try, switch, ...
+ - control flow: break, continue, return, throw, assert
+ - method invocations
+ - writing to memory: assignments, declarations, object constructors, array constructors
+
+The following types of elements are omitted:
+ - arithmetic operations: addition, negation, or, instanceof
+ - reading from memory: field access, variable references
+ - type information
+ - identifiers
+ - numerical and String literals
+
+[...]
+
+Note: Each `Token` object holds its position in the source file and its length. None of these information is relevant to the analysis, but only for testing and debugging. The only value used in current analyses to determine and compare the sequence of tokens in the source file is the order of the `TokenList`. It is therefore crucial that the order in which `Token`s are appended to the `TokenList` be consistent.
+
 ### Make Your Language Available To JPlag ###
 
 For JPlag to recognize your language as an option, add it to `LanguageOption`, providing its name and the class path of the corresponding `Language` class.
@@ -164,4 +192,3 @@ public enum LanguageOption {
 }
 ```
 It will be added to the various help output of the CLI automatically.
-
