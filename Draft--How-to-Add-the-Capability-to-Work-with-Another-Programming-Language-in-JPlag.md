@@ -216,9 +216,10 @@ The following types of elements are omitted:
 **Note:** Depending on the design of the grammar, the resulting parser's ability to create a 'complete'[<sup>3)</sup>](#footnote-3) abstraction may vary. For the sake of conciseness, some syntactic elements may not have a unique rule defined for them in the grammar, but they may only implicitly be defined as one of many cases of a more general syntactic element, or a sequence of other elements. For example, an interface declaration would be indistinguishable from a class or enum declaration if they share a common rule. Similarly, a method invocation might be represented as an expression followed by an argument list, so that a method invocation would not be a syntactic category of the grammar at all.
 
 If you are using the ANTLR4 framework, you may be able to account for these kinds of disregarded syntactic elements using one of the following strategies:
-* If the parent of the token identifies it uniquely (e.g. a `block` inside an `ifStatement` must be an `ifBlock`), you can access it in the `enter` method of the parent element via `ParserRuleContext::getChild(int)` and create a token from it.
-* If the token is represented not by a rule but by a terminal (e.g. a keyword of the language), you can handle it inside the `visitTerminal` method.
-* Otherwise, you may consider a stack machine of custom states that help you differentiate between similar situations, as the C# and Go frontends do.
+* If the parent of the token identifies it uniquely (e.g. a `block` inside an `ifStatement` must be an `ifBlock`), you can access it in the `enter` method of the parent element via `ParserRuleContext::getChild(int)` and create a token from it ("top-down").
+* If the token is represented not by a rule but by a terminal (e.g. a keyword of the language), you can handle it inside the `visitTerminal` method ("bottom-up").
+* If the token comes up in multiple contexts that you need to distinguish, you may consider a stack machine of custom states, as the C# and Go frontends do.
+* Sometimes it might be much easier just to modify the grammar a bit in order to 'save' the context in which an element appeared. See the Kotlin frontend README for an example. Be aware of the conditions set by the software license.
 
 <sup><a name="footnote-3">3)</a></sup> i.e. containing all elements of the code that one might deem relevant in this context
 
@@ -235,4 +236,10 @@ Your main design decision when creating a new frontend is which tokens to includ
 * Run the test inside your IDE to print the code annotated with the tokens.
 This way, you might discover a lack of coverage for specific syntactic structures, or incorrect annotations.
 
-As to which degree your abstraction is suitable for detecting plagarisms, there is only limited insight that this check can offer.
+Here are some more checks that you can implement as a JUnit test:
+* Each TokenConstant may come up in source code.
+* Each TokenConstant has a valid String representation in `Token::type2string`.
+* Each line of well-formatted code is represented in the generated `TokenList` – this is not an absolute requirement depending on the language.
+* The sequence of `BEGIN` and `END` tokens are correctly nested (Dyck language)
+
+Still, as to which degree your abstraction is suitable for detecting plagarisms, there is only limited insight that these checks can offer.
