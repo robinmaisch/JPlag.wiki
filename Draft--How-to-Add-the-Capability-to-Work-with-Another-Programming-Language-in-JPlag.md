@@ -1,4 +1,4 @@
-As of Version 3.0.0, JPlag supports 7 types of input, including Java, C++, C#, Python, and natural language style text. If your favorite programming language is still missing, learn here how to create a frontend for it.
+As of Version 3.0.0, JPlag supports 7 types of input, including Java, C++, C#, Python, R, and natural language style text. If your favorite programming language is still missing, learn here how to create a frontend for it.
 
 
 
@@ -9,11 +9,11 @@ As of Version 3.0.0, JPlag supports 7 types of input, including Java, C++, C#, P
 3. an Adapter to adapt the proprietary Tokens of the Parser to jPlag Tokens
 4. an abstraction strategy to decide which set of tokens is relevant to the structure of the file
 
-
-
 ### Set up a new frontend ###
 
 In the JPlag module, create a new submodule for your language. Set the aggregator JPlag POM as the parent POM for your frontend.
+
+<h5 a><strong><code>${project-dir}/jplag.frontend.mylang/pom.xml</code></strong></h5>
 
 ```
     <parent>
@@ -25,6 +25,7 @@ In the JPlag module, create a new submodule for your language. Set the aggregato
 
 Any new submodule must be registered in the aggregator POM. For all Java classes needed (for a supposed programming language 'MyLang'), we suggest they be created in the package `de.jplag.mylang`.
 
+<h5 a><strong><code>${project-dir}/pom.xml</code></strong></h5>
 
 ```
     <modules>
@@ -37,6 +38,8 @@ Any new submodule must be registered in the aggregator POM. For all Java classes
 
 Furthermore, all frontends rely on the interfaces supplied by the `frontend-utils` submodule of JPlag.
 
+<h5 a><strong><code>${project-dir}/pom.xml</code></strong></h5>
+
 ```
    <dependencies>
         <dependency>
@@ -47,6 +50,8 @@ Furthermore, all frontends rely on the interfaces supplied by the `frontend-util
 ```
 
 Add your new module as a dependency to the `aggregator` and `JPlag` modules.
+<h5 a><strong><code>${project-dir}/pom.xml</code></strong></h5>
+<h5 a><strong><code>${project-dir}/jplag/pom.xml</code></strong></h5>
 
 ```
     <dependency>
@@ -57,6 +62,8 @@ Add your new module as a dependency to the `aggregator` and `JPlag` modules.
 ```
 
 For the JPlag CLI to recognize your language as an option, add it to `LanguageOption`, providing its name and the class path of the corresponding `Language` class.
+
+<h5 a><strong><code>${project-dir}/jplag/src/main/java/de/jplag/options/LanguageOption</code></strong></h5>
 
 ```
 public enum LanguageOption {
@@ -73,7 +80,7 @@ It will be added to the various help output of the CLI automatically.
 ### 1. Language and Token ###
 
 The **Language interface** represents programming languages that JPlag can work with. It encorporates a set of properties specific to the language, such as the standard file extensions, and a set of configurations that modify the behavior of JPlag when processing submissions.
-
+<!--
 ```mermaid
 classDiagram
 class Language {
@@ -84,6 +91,8 @@ class Language {
 +suffixes() String[]
 }
 ```
+-->
+![Language](https://lh3.googleusercontent.com/49qDztpwWEThcCQyKyrfKPsJ2mr92AtUKVLS5c-2RGQxK4VJwK8HFP5xhSwW2H-r2uRF0SvekTHEDUG3LzWT=w1872-h1048)
 
 The abstract class **Token** represents a syntactic[<sup>1)</sup>](#footnote-1) unit of code that appears in a submission, e.g. an assignment, a variable definition, or the beginning or end of a method. A `Token` object stores its position in the source code, and most crucially, its type (an integer). Depending on the `Language`, the specification of what counts as a Token varies greatly, therefore, you need to supply:
  - a custom map of types of token types to their corresponding number (`CLASS_BEGIN` = 2, `IMPORT` = 3, ...)[<sup>2)</sup>](#footnote-2),
@@ -91,14 +100,16 @@ The abstract class **Token** represents a syntactic[<sup>1)</sup>](#footnote-1) 
 
 An easy way to realise the map is to have the `Token` class implement a special `TokenConstants` interface that contains an integer constant for each type of `Token`. This way, the constants are easily accessible in your `Token` class while keeping their definitions separate.
 
+<!--
 ```mermaid
 classDiagram
 class MyTokenConstants {
 <<interface>>
-T_CLASS_DEFINITION_START
-T_ASSIGNMENT
-T_IF_END
++int CLASS_DEFINITION_START = 2
++int ASSIGNMENT = 3
++int IF_BLOCK_START = 4
 ...
+}
 }
 MyTokenConstants <|.. MyToken
 Token <|.. MyToken
@@ -117,6 +128,9 @@ class TokenList {
 
 TokenList --> Token
 ```
+-->
+
+![MyLangToken Class Diagram](https://lh6.googleusercontent.com/_lmH5gaz4gG7yUziUXlp70KYzSGN3O6tniVFManRmJbhlHUOyVF15WRs1xpg4Austqg13dFkQCLaaL6SNSz6=w1872-h1048)
 
 As may be noticable from the example `Token` types above, the token types need to account for the nested structure of the code themselves, because the `TokenList` data structure cannot save any kind of depth information that a tree could. Structural elements like the bodies of classes, methods and control flow statements must be represented as a `BEGIN` token and an `END` token. For "leaf" elements of which you do not want to save the inner structure (e.g. assignment expressions), a single token suffices.
 
@@ -151,6 +165,7 @@ In the following code excerpt, the Java Compiler object `javac` is used to creat
 
 [ANTLR - ANother Tool for Language Recognition](https://www.antlr.org/) is a library that generates parsers from grammar definitions (`.g4` files). The generated parsers, in turn, are Java classes that can be used in JPlag frontends to parse submissions on runtime. 
 
+<!--
 ```mermaid
 flowchart BT
     Grammar["Grammar.g4"]
@@ -158,10 +173,14 @@ flowchart BT
     MyLexer.java --generated-from--> Grammar
     MyBaseListener.java --generated-from--> Grammar
 ```
+-->
+![Grammar Diagram](https://lh5.googleusercontent.com/crYBriHO-XnKdklGhOns4Gvh82scWZJ394b8mPmr66Y_xyRAWahEyPSte7Itdp7RSS7GJILv9cFDp4wDTL_O=w2500-h1412)
 
-The ANTLR project has assembled ANTLR grammars for many languages for free, see [here](https://github.com/antlr/grammars-v4). To use ANTLR grammars in a JPlag frontend, put them into `src\main\antlr4\de\jplag\mylang\grammar`. Grammars that are imported by other grammars need to be put in `src\main\antlr4\imports`.
+The ANTLR project has collected ANTLR grammars for many languages for free, see [here](https://github.com/antlr/grammars-v4). To use ANTLR grammars in a JPlag frontend, put them into `jplag.frontend.mylang/src/main/antlr4/de/jplag/mylang/grammar`. Grammars that are imported by other grammars need to be put in `jplag.frontend.mylang/src/main/antlr4/imports`.
 
 The ANTLR Maven Plugin needs to be included into your frontend POM file as a dependency.
+
+<h5 a><strong><code>${project-dir}/jplag.frontend.mylang/pom.xml</code></strong></h5>
 
 ```
     <dependency>
@@ -171,6 +190,8 @@ The ANTLR Maven Plugin needs to be included into your frontend POM file as a dep
 ```
 
 To generate all needed classes from the ANTLR `.g4` files on build, include the antlr4 goal in the build goal:
+
+<h5 a><strong><code>${project-dir}/jplag.frontend.mylang/pom.xml</code></strong></h5>
 
 ```
     <build>
